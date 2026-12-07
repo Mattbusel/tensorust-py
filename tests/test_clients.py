@@ -118,13 +118,47 @@ def test_kyb_screen_many_rejects_short_answer_and_blank_names():
         KYB(transport=t).screen("  ")
 
 
+def test_kyb_screen_many_never_sends_more_than_25():
+    sizes = []
+
+    def answer(method, url, headers, body, timeout):
+        rows = json.loads(body)["entities"]
+        sizes.append(len(rows))
+        return 200, json.dumps({"count": len(rows), "results": [{"query": {"name": r["name"]}} for r in rows]}).encode()
+
+    out = KYB(transport=answer).screen_many([f"co{i}" for i in range(51)])
+    assert sizes == [25, 25, 1] and len(out) == 51
+
+
+def test_kyb_too_many_entities_error_carries_the_limit():
+    body = {"error": "Too many entities: 26 sent, the limit is 25 per call.", "code": "too_many_entities",
+            "limit": 25, "received": 26}
+    t = Recorder([(400, body)])
+    with pytest.raises(TensorustError) as e:
+        KYB(transport=t)._api.call("POST", "/api/v1/kyb/screen", {"entities": [{"name": f"co{i}"} for i in range(26)]})
+    assert e.value.status == 400 and e.value.body["code"] == "too_many_entities" and e.value.body["limit"] == 25
+    assert "limit is 25" in str(e.value)
+
+
 @pytest.mark.skipif(os.environ.get("TENSORUST_LIVE") != "1", reason="set TENSORUST_LIVE=1")
 def test_live_endpoints():
     r = Router().route("What is the capital of France?", ["openai/gpt-4o", "openai/gpt-4o-mini"])
     assert r["model"] in ("openai/gpt-4o", "openai/gpt-4o-mini") and r["decision_id"]
     g = Router().check_grounding("Revenue was $12.4 million in Q3 2026.", "Revenue was $15 million in Q3.")
-    assert "15" in g["unsupported"]["numbers"]
+    assert "15" in g["unsupported"]["numbers"] and g["flagged"] is True and g["short_answer_rule"] is True
+    ok = Router().check_grounding("Revenue was $12.4 million in Q3 2026.", "Revenue was $12.4 million in Q3.")
+    assert ok["flagged"] is False
+    cur = Router().route("Explain recursion in one paragraph.", ["openai/gpt-5.5", "anthropic/claude-sonnet-4.6"],
+                         baseline="openai/gpt-5.5")
+    assert cur["model"] in ("openai/gpt-5.5", "anthropic/claude-sonnet-4.6")
+    assert {c["quality_source"] for c in cur["candidates"]} == {"arena"}
+    sources = {m["id"]: m["quality"]["source"] for m in Router().models()["models"]}
+    assert sources["openai/gpt-4o"] == "sprout" and sources["anthropic/claude-opus-4.6"] == "arena"
     k = KYB().screen("Hikvision")
     assert k["decision"] in ("hit", "review")
     many = KYB().screen_many(["Hikvision", "Acme Supply LLC"])
     assert [m["query"]["name"] for m in many] == ["Hikvision", "Acme Supply LLC"]
+    with pytest.raises(TensorustError) as e:  # one request over the limit is refused, never truncated
+        rows = [{"name": f"Acme Supply {i} LLC"} for i in range(26)]
+        KYB()._api.call("POST", "/api/v1/kyb/screen", {"entities": rows})
+    assert e.value.status == 400 and e.value.body["code"] == "too_many_entities" and e.value.body["received"] == 26

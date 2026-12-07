@@ -15,7 +15,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Union
 from ._http import Json, Transport, _Api
 
 DEFAULT_BASE_URL = "https://shop.tensorust.com"
-BATCH = 25  # the API answers at most 25 businesses per POST
+BATCH = 25  # most businesses one POST may carry; the API refuses a longer list with 400 (code too_many_entities)
 
 
 class KYB:
@@ -36,7 +36,11 @@ class KYB:
     def screen_many(self, entities: Iterable[Union[str, Mapping[str, Any]]]) -> List[Json]:
         """Screen many businesses (names or dicts with ``name``, ``country``, ``as_of``, ``reference``).
 
-        Sent 25 per request; results come back in input order.
+        Any number of businesses: they are sent ``BATCH`` (25) per request, the most one request may
+        carry, and results come back in input order. The API answers a longer single request with
+        HTTP 400 (``code`` ``too_many_entities``, ``limit``, ``received``) and screens nothing; it never
+        returns a partial batch. A request that fails raises :class:`TensorustError`, and a batch
+        that comes back with a different count raises ``RuntimeError``.
         """
         rows: List[Dict[str, Any]] = []
         for e in entities:

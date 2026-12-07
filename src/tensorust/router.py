@@ -33,9 +33,12 @@ class Router:
         """Choose a model for this request.
 
         ``messages``: a prompt string or chat messages (``role``/``content``). ``models``: candidate ids
-        from :meth:`models` (default: all). Returns ``decision_id``, ``model`` (plus ``aliases`` for
+        or gateway aliases from :meth:`models`; without it, every catalog model estimated to cost no
+        more than ``baseline`` is a candidate. Returns ``decision_id``, ``model`` (plus ``aliases`` for
         OpenRouter, Vercel, LiteLLM, Bedrock and Cloudflare ids), ``est_savings_usd`` and the candidates
-        with their predicted quality and cost.
+        with their predicted quality and cost. Each candidate's ``quality_source`` is ``"sprout"``
+        (measured on the SPROUT benchmark) or ``"arena"`` (estimated from the model's Arena rating;
+        see :meth:`models` and :meth:`benchmark`).
         """
         body: Json = {"baseline": baseline, "models": list(models) if models else None, "lambda": lambda_,
                       "input_tokens": input_tokens, "request_hash": request_hash}
@@ -59,20 +62,24 @@ class Router:
         return self._api.call("POST", "/v1/decisions", {"model": "tensorust/route-1", **request})
 
     def models(self) -> Json:
-        """Routable model ids with prices, sources and gateway aliases."""
+        """Routable model ids with list prices (llm-prices), gateway aliases and the source of each
+        model's quality estimate (``quality.source``: ``sprout`` measured, ``arena`` estimated)."""
         return self._api.call("GET", "/v1/models")
 
     def benchmark(self) -> Json:
-        """Held-out benchmark results (SPROUT) behind the router's numbers."""
+        """Held-out benchmark results (SPROUT) behind the router's numbers, plus ``arena_estimates``:
+        how well Arena-rated quality estimates held up on SPROUT models left out of the fit."""
         return self._api.call("GET", "/v1/benchmark")
 
     def check_grounding(self, source: str, answer: str, question: Optional[str] = None, *,
                         verify: bool = False) -> Json:
         """Score ``answer`` against ``source`` (RAG context, documents, tool output).
 
-        Returns ``hallucination_probability``, ``flagged`` (above ``threshold``) and the
-        ``unsupported`` numbers and names. ``verify=True`` (key required) adds a model check
-        on top of the free lexical one.
+        Returns ``hallucination_probability``, ``flagged`` (at or above ``threshold``) and the
+        ``unsupported`` numbers and names. Names and numbers in ``question`` count as supported.
+        A short answer (10 words or fewer) that states an unsupported number or name is flagged;
+        ``short_answer_rule`` says when that rule set the score. ``verify=True`` (key required)
+        adds a model check on top of the free lexical one.
         """
         if not source or not answer:
             raise ValueError("source and answer are required")
