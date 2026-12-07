@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tensorust"
+version = "0.1.0"
+description = "Python clients for Tensorust APIs: LLM spend router and grounding (hallucination) check, and a business screen against US restricted lists, OFAC and owned affiliates."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Matthew Busel" }]
+keywords = ["llm", "router", "model-routing", "hallucination", "guardrails", "rag", "kyb", "sanctions", "ofac", "compliance", "screening"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/Mattbusel/tensorust-py"
+Changelog = "https://github.com/Mattbusel/tensorust-py/blob/main/CHANGELOG.md"
+Router = "https://router.tensorust.com/v1/benchmark"
+KYB = "https://shop.tensorust.com/providers"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tensorust"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "CHANGELOG.md", "LICENSE", "README.md", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["UP006", "UP007", "UP035", "UP045"]
