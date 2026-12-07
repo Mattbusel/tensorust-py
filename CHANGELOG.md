@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 - 2026-12-07
 
 - KYB: the API now refuses a single request with more than 25 businesses (HTTP 400, `code` `too_many_entities`,
   `limit`, `received`) instead of answering the first 25. `screen_many` already sends 25 per request; its docs and

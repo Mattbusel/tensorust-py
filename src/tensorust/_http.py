@@ -9,7 +9,7 @@ from typing import Any, Callable, Dict, Mapping, Optional, Tuple
 Json = Dict[str, Any]
 # transport(method, url, headers, body, timeout) -> (status, response bytes)
 Transport = Callable[[str, str, Mapping[str, str], Optional[bytes], float], Tuple[int, bytes]]
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 
 class TensorustError(Exception):

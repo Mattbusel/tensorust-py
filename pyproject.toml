@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tensorust"
-version = "0.1.0"
+version = "0.1.1"
 description = "Python clients for Tensorust APIs: LLM spend router and grounding (hallucination) check, and a business screen against US restricted lists, OFAC and owned affiliates."
 readme = "README.md"
 requires-python = ">=3.9"
