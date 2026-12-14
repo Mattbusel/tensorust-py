@@ -43,8 +43,10 @@ class Toolbox:
         if product not in self._clients:
             from . import budget, feed, prices, router, sbom, scout, uas
 
-            cls = {"feed": feed.Feed, "prices": prices.Prices, "uas": uas.UAS, "sbom": sbom.SBOM,
-                   "budget": budget.Budget, "scout": scout.Scout, "router": router.Router}[product]
+            classes: Dict[str, Callable[[], Any]] = {
+                "feed": feed.Feed, "prices": prices.Prices, "uas": uas.UAS, "sbom": sbom.SBOM,
+                "budget": budget.Budget, "scout": scout.Scout, "router": router.Router}
+            cls = classes[product]
             self._clients[product] = cls()
         return self._clients[product]
 
