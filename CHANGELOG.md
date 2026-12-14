@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 - 2026-12-14
+
+- `tensorust.Spend`: client for AI Spend (https://spend.tensorust.com). `audit` / `audit_file` run the free audit
+  of an OpenAI or Anthropic usage export, AWS CUR (Bedrock), Google Cloud billing export (Vertex AI), Azure cost
+  export (Azure OpenAI) or OpenRouter activity and return the monthly spend and the savings found; with a plan key
+  (`TENSORUST_SPEND_API_KEY`): `overview`, `savings`, `anomalies`, `budgets`, `budget_check`, `lease` / `settle` /
+  `record`, `connect`, `upload`, `sync`, `route`, `reports`.
+- `tensorust` command: `tensorust spend-audit usage.csv` prints the monthly spend and savings found
+  (`pipx install tensorust`).
+- Agent tools `tensorust_audit_ai_spend` (free), `tensorust_ai_spend_savings` and `tensorust_ai_spend_overview`.
+
 ## 0.3.0 - 2026-12-14
 
 - Apache Airflow provider (`pip install "tensorust[airflow]"`): `tensorust` connection type registered through the

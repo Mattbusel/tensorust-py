@@ -10,7 +10,8 @@ function-calling API and agent framework:
 
 Keys come from the environment (``TENSORUST_FEED_API_KEY``, ``TENSORUST_PRICES_API_KEY``,
 ``TENSORUST_UAS_API_KEY``, ``TENSORUST_SBOM_API_KEY``, ``TENSORUST_BUDGET_API_KEY``,
-``TENSORUST_SCOUT_API_KEY``, or ``TENSORUST_API_KEY``) or from a :class:`Toolbox` you build yourself. A tool
+``TENSORUST_SCOUT_API_KEY``, ``TENSORUST_SPEND_API_KEY``,
+or ``TENSORUST_API_KEY``) or from a :class:`Toolbox` you build yourself. A tool
 whose API has no key answers with the error and the link to get one, so the model can tell the user.
 """
 from __future__ import annotations
@@ -41,11 +42,12 @@ class Toolbox:
 
     def client(self, product: str) -> Any:
         if product not in self._clients:
-            from . import budget, feed, prices, router, sbom, scout, uas
+            from . import budget, feed, prices, router, sbom, scout, spend, uas
 
             classes: Dict[str, Callable[[], Any]] = {
                 "feed": feed.Feed, "prices": prices.Prices, "uas": uas.UAS, "sbom": sbom.SBOM,
-                "budget": budget.Budget, "scout": scout.Scout, "router": router.Router}
+                "budget": budget.Budget, "scout": scout.Scout, "router": router.Router,
+                "spend": spend.Spend}
             cls = classes[product]
             self._clients[product] = cls()
         return self._clients[product]
@@ -193,6 +195,33 @@ TOOLS: List[ToolDef] = [
         "router",
         lambda tb, a: tb.client("router").check_grounding(a["source"], a["answer"], a.get("question")),
     ),
+    ToolDef(
+        "tensorust_audit_ai_spend",
+        "Free AI spend audit. Give it the contents of an OpenAI or Anthropic usage export, AWS Cost and Usage "
+        "Report (Bedrock), Google Cloud billing export (Vertex AI), Azure cost export (Azure OpenAI), OpenRouter "
+        "activity, or a CSV with date, model, input_tokens, output_tokens. Returns the monthly AI spend and how "
+        "much can be saved per month and per year. No key needed.",
+        _obj({"export": {**_S, "description": "The export file's contents (CSV or JSON text)"}}, ["export"]),
+        "spend",
+        lambda tb, a: tb.client("spend").audit(a["export"], channel="agent-tools"),
+    ),
+    ToolDef(
+        "tensorust_ai_spend_savings",
+        "AI Spend plan: each AI workload's recommended model and levers (routing, prompt caching, batch) with "
+        "current, recommended and saved monthly dollars, from the connected OpenAI, Anthropic, Bedrock, Vertex AI, "
+        "Azure OpenAI and OpenRouter accounts. Needs TENSORUST_SPEND_API_KEY.",
+        _obj({}),
+        "spend",
+        lambda tb, a: tb.client("spend").savings(),
+    ),
+    ToolDef(
+        "tensorust_ai_spend_overview",
+        "AI Spend plan: month-to-date AI spend, forecast, and spend by team, project, API key, model and provider. "
+        "Needs TENSORUST_SPEND_API_KEY.",
+        _obj({}),
+        "spend",
+        lambda tb, a: tb.client("spend").overview(),
+    ),
 ]
 
 _BY_NAME = {t.name: t for t in TOOLS}
@@ -205,6 +234,7 @@ _GET_KEY = {
     "budget": "https://budget.tensorust.com/api/checkout?product=budget&plan=pro&channel=agents",
     "scout": "https://scout.tensorust.com/api/checkout?product=scout&plan=pro&channel=agents",
     "router": "https://router.tensorust.com/api/checkout?plan=pro&channel=agents",
+    "spend": "https://spend.tensorust.com/checkout?plan=team&channel=agents",
 }
 
 

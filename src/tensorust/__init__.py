@@ -10,6 +10,9 @@ Paid APIs (typed clients generated from each service's OpenAPI spec):
 Agent tools: :mod:`tensorust.tools` (OpenAI and Anthropic function calling) and
 :mod:`tensorust.integrations` (LangChain, LlamaIndex, CrewAI).
 
+AI Spend: :class:`tensorust.Spend` (free :meth:`~tensorust.Spend.audit` of usage exports; spend by team,
+savings plan, anomalies and budgets with a plan key) and the ``tensorust spend-audit`` command.
+
 Also :class:`tensorust.Router` (LLM spend router and grounding check) and :class:`tensorust.KYB`.
 Standard library only.
 """
@@ -19,5 +22,6 @@ from ._http import VERSION as __version__
 from ._http import TensorustError
 from .kyb import KYB, screen
 from .router import Router, check_grounding
+from .spend import Spend
 
-__all__ = ["KYB", "Router", "TensorustError", "__version__", "check_grounding", "screen"]
+__all__ = ["KYB", "Router", "Spend", "TensorustError", "__version__", "check_grounding", "screen"]
