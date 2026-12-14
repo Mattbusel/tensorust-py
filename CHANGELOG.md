@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 - 2026-12-14
+
+- Apache Airflow provider (`pip install "tensorust[airflow]"`): `tensorust` connection type registered through the
+  `apache_airflow_provider` entry point, `TensorustHook`, `TensorustScreenOperator` (screen vendor and customer
+  lists, 25 per call, optional `fail_on_hit` / `fail_on_review`) and `TensorustLLMPriceOperator`.
+- Dagster resource (`pip install "tensorust[dagster]"`): `tensorust.dagster.TensorustResource` with `screen_names`,
+  `llm_price`, `llm_prices` and `route`.
+
 ## 0.2.2 - 2026-12-14
 
 - Agent tools `tensorust_route_model` and `tensorust_check_grounding` (Spend Router), available through

@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tensorust"
-version = "0.2.2"
+version = "0.3.0"
 description = "Official Python SDK for Tensorust APIs: US restricted-party screening, llm-prices Pro, UAS Remote ID/MISB, SBOM attestation, LLM budgets, Scout; agent tools for OpenAI, Anthropic, LangChain, LlamaIndex and CrewAI."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Matthew Busel" }]
-keywords = ["sdk", "openapi", "restricted-party-screening", "export-controls", "llm-pricing", "remote-id", "drone", "sbom", "agent-tools", "langchain", "llamaindex", "crewai", "llm", "router", "model-routing", "hallucination", "guardrails", "rag", "kyb", "sanctions", "ofac", "compliance", "screening"]
+keywords = ["sdk", "openapi", "restricted-party-screening", "export-controls", "llm-pricing", "remote-id", "drone", "sbom", "agent-tools", "langchain", "llamaindex", "crewai", "llm", "router", "model-routing", "hallucination", "guardrails", "rag", "kyb", "sanctions", "ofac", "compliance", "screening", "airflow", "airflow-provider", "dagster"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -30,6 +30,11 @@ dependencies = []
 langchain = ["langchain-core>=0.3", "pydantic>=2"]
 llamaindex = ["llama-index-core>=0.12", "pydantic>=2"]
 crewai = ["crewai>=0.100", "pydantic>=2"]
+airflow = ["apache-airflow>=2.9"]
+dagster = ["dagster>=1.8"]
+
+[project.entry-points.apache_airflow_provider]
+provider_info = "tensorust.airflow:get_provider_info"
 
 [project.urls]
 Source = "https://github.com/Mattbusel/tensorust-py"
@@ -65,5 +70,5 @@ ignore = ["UP006", "UP007", "UP035", "UP045"]
 [tool.mypy]
 
 [[tool.mypy.overrides]]
-module = ["langchain_core.*", "llama_index.*", "crewai.*", "pydantic.*"]
+module = ["langchain_core.*", "llama_index.*", "crewai.*", "pydantic.*", "airflow.*", "dagster.*"]
 ignore_missing_imports = true
