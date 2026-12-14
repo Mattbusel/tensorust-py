@@ -36,9 +36,7 @@ class Router:
         or gateway aliases from :meth:`models`; without it, every catalog model estimated to cost no
         more than ``baseline`` is a candidate. Returns ``decision_id``, ``model`` (plus ``aliases`` for
         OpenRouter, Vercel, LiteLLM, Bedrock and Cloudflare ids), ``est_savings_usd`` and the candidates
-        with their predicted quality and cost. Each candidate's ``quality_source`` is ``"sprout"``
-        (measured on the SPROUT benchmark) or ``"arena"`` (estimated from the model's Arena rating;
-        see :meth:`models` and :meth:`benchmark`).
+        with their predicted quality and cost (see :meth:`models` and :meth:`benchmark`).
         """
         body: Json = {"baseline": baseline, "models": list(models) if models else None, "lambda": lambda_,
                       "input_tokens": input_tokens, "request_hash": request_hash}

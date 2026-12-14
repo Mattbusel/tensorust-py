@@ -151,9 +151,9 @@ def test_live_endpoints():
     cur = Router().route("Explain recursion in one paragraph.", ["openai/gpt-5.5", "anthropic/claude-sonnet-4.6"],
                          baseline="openai/gpt-5.5")
     assert cur["model"] in ("openai/gpt-5.5", "anthropic/claude-sonnet-4.6")
-    assert {c["quality_source"] for c in cur["candidates"]} == {"arena"}
-    sources = {m["id"]: m["quality"]["source"] for m in Router().models()["models"]}
-    assert sources["openai/gpt-4o"] == "sprout" and sources["anthropic/claude-opus-4.6"] == "arena"
+    assert cur["candidates"] and all("quality_source" not in c for c in cur["candidates"])
+    ids = {m["id"] for m in Router().models()["models"]}
+    assert "openai/gpt-4o" in ids
     k = KYB().screen("Hikvision")
     assert k["decision"] in ("hit", "review")
     many = KYB().screen_many(["Hikvision", "Acme Supply LLC"])
