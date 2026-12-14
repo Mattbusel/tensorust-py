@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tensorust"
-version = "0.1.1"
-description = "Python clients for Tensorust APIs: LLM spend router and grounding (hallucination) check, and a business screen against US restricted lists, OFAC and owned affiliates."
+version = "0.2.0"
+description = "Official Python SDK for Tensorust APIs: US restricted-party screening, llm-prices Pro, UAS Remote ID/MISB, SBOM attestation, LLM budgets, Scout; agent tools for OpenAI, Anthropic, LangChain, LlamaIndex and CrewAI."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Matthew Busel" }]
-keywords = ["llm", "router", "model-routing", "hallucination", "guardrails", "rag", "kyb", "sanctions", "ofac", "compliance", "screening"]
+keywords = ["sdk", "openapi", "restricted-party-screening", "export-controls", "llm-pricing", "remote-id", "drone", "sbom", "agent-tools", "langchain", "llamaindex", "crewai", "llm", "router", "model-routing", "hallucination", "guardrails", "rag", "kyb", "sanctions", "ofac", "compliance", "screening"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -26,17 +26,26 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+langchain = ["langchain-core>=0.3", "pydantic>=2"]
+llamaindex = ["llama-index-core>=0.12", "pydantic>=2"]
+crewai = ["crewai>=0.100", "pydantic>=2"]
+
 [project.urls]
 Source = "https://github.com/Mattbusel/tensorust-py"
 Changelog = "https://github.com/Mattbusel/tensorust-py/blob/main/CHANGELOG.md"
 Router = "https://router.tensorust.com/v1/benchmark"
 KYB = "https://shop.tensorust.com/providers"
+"Restricted parties API" = "https://feed.tensorust.com/openapi.json"
+"llm-prices Pro API" = "https://prices.tensorust.com/openapi.json"
+"UAS Pro API" = "https://uas.tensorust.com/openapi.json"
+"Tensorust Pro API" = "https://sbom.tensorust.com/openapi.json"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tensorust"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "CHANGELOG.md", "LICENSE", "README.md", "pyproject.toml"]
+include = ["src", "tests", "specs", "scripts", "CHANGELOG.md", "LICENSE", "README.md", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -48,3 +57,13 @@ target-version = "py39"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["UP006", "UP007", "UP035", "UP045"]
+
+[tool.ruff.lint.per-file-ignores]
+# Generated from the OpenAPI specs: functional TypedDicts (keys that are not identifiers) with forward references.
+"src/tensorust/{feed,prices,uas,sbom,budget,fin,scout}.py" = ["UP013", "UP037", "E501"]
+
+[tool.mypy]
+
+[[tool.mypy.overrides]]
+module = ["langchain_core.*", "llama_index.*", "crewai.*", "pydantic.*"]
+ignore_missing_imports = true

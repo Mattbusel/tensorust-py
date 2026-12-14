@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0 - 2026-12-14
+
+- Typed clients for every Tensorust paid API, generated from each service's OpenAPI 3.1 spec
+  (`scripts/generate.py`, specs in `specs/`) and checked against production:
+  - `tensorust.feed.Feed`: US restricted-parties screening (https://feed.tensorust.com/openapi.json): screen,
+    batch, exposure, as-of evidence, change feed, history, watchlist, alerts, geofence lists, signed
+    "screened by Tensorust" badges (`badge_issue`, `badge_verify`).
+  - `tensorust.prices.Prices`: llm-prices Pro (https://prices.tensorust.com/openapi.json).
+  - `tensorust.uas.UAS`: drone Remote ID, airspace, MISB analyze/repair, flights, incidents, zones, alerts, CoT.
+  - `tensorust.sbom.SBOM`, `tensorust.budget.Budget`, `tensorust.fin.Fin`, `tensorust.scout.Scout`: Tensorust Pro
+    (https://sbom.tensorust.com/openapi.json), including signed SBOM attestation badges.
+  - Responses are `TypedDict`s (`total=False`); keys from `TENSORUST_<PRODUCT>_API_KEY` or `TENSORUST_API_KEY`.
+- `tensorust.tools`: the APIs as agent tools: `openai_tools()` (Chat Completions or Responses API),
+  `anthropic_tools()`, and `call_tool()` to run what the model asked for (errors come back as data with a link
+  to get a key).
+- `tensorust.integrations.langchain`, `.llamaindex`, `.crewai`: native tools for each framework
+  (extras `tensorust[langchain]`, `tensorust[llamaindex]`, `tensorust[crewai]`).
+
 ## 0.1.1 - 2026-12-07
 
 - KYB: the API now refuses a single request with more than 25 businesses (HTTP 400, `code` `too_many_entities`,

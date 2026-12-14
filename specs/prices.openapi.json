@@ -1,0 +1,2418 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "llm-prices Pro API",
+    "version": "1.0.0",
+    "description": "Hourly-refreshed LLM API prices for every major provider: the full price table, per-model history, a change log with a cursor, signed webhook alerts, and a cost engine that prices your real usage (JSON, CSV, OpenAI or Anthropic usage exports) and finds the cheapest model mix under your constraints.\n\nEvery route except GET /v1/status and the public /export feed needs an API key from an active subscription, sent as `Authorization: Bearer lpp_live_...` (or `X-API-Key`). Get a key: https://prices.tensorust.com/checkout?channel=openapi",
+    "contact": {
+      "name": "Tensorust",
+      "url": "https://prices.tensorust.com"
+    },
+    "termsOfService": "https://prices.tensorust.com/"
+  },
+  "externalDocs": {
+    "description": "Pricing and plans",
+    "url": "https://prices.tensorust.com/checkout?channel=openapi"
+  },
+  "servers": [
+    {
+      "url": "https://prices.tensorust.com"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    },
+    {
+      "apiKeyHeader": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Account",
+      "description": "Key status and billing."
+    },
+    {
+      "name": "Prices",
+      "description": "The live price table, history and change log."
+    },
+    {
+      "name": "Cost",
+      "description": "Price your usage and find the cheapest mix."
+    },
+    {
+      "name": "Alerts",
+      "description": "Price-change alert rules and signed webhooks."
+    },
+    {
+      "name": "Export",
+      "description": "The table in other tools' pricing formats."
+    }
+  ],
+  "paths": {
+    "/v1/status": {
+      "get": {
+        "operationId": "getStatus",
+        "summary": "Service status and change cursor",
+        "tags": [
+          "Account"
+        ],
+        "description": "Public: no key needed.",
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "getAccount",
+        "summary": "Plan, subscription status and limits for the key",
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "Account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/billing": {
+      "post": {
+        "operationId": "createBillingPortalSession",
+        "summary": "Open a Stripe billing portal session",
+        "tags": [
+          "Account"
+        ],
+        "description": "Works with a lapsed subscription too, so the customer can renew.",
+        "responses": {
+          "200": {
+            "description": "Portal URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPortal"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "description": "Billing unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/prices": {
+      "get": {
+        "operationId": "listPrices",
+        "summary": "Current price table, hourly refreshed",
+        "tags": [
+          "Prices"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "description": "Only this provider.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive substring of provider/model or name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Only rows with this status (listed = currently sold).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Price table",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/prices/{provider}/{model}": {
+      "get": {
+        "operationId": "getPrice",
+        "summary": "One model's current price and capabilities",
+        "tags": [
+          "Prices"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "description": "Provider id, e.g. openai, anthropic, bedrock.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "description": "Model id or alias (dated snapshots resolve to the base model). Ids containing / may be sent as-is or URL-encoded.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Price",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/history/{provider}/{model}": {
+      "get": {
+        "operationId": "getPriceHistory",
+        "summary": "Price history of one model",
+        "tags": [
+          "Prices"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "description": "Provider id, e.g. openai, anthropic, bedrock.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "description": "Model id or alias (dated snapshots resolve to the base model). Ids containing / may be sent as-is or URL-encoded.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "History",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/changes": {
+      "get": {
+        "operationId": "listChanges",
+        "summary": "Price change log after a cursor",
+        "tags": [
+          "Prices"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Return events with seq greater than this (default 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Events to scan (1-1000, default 200).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 200
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "description": "Only this provider.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "description": "Only this model id or provider/model.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Change events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/bill": {
+      "post": {
+        "operationId": "computeBill",
+        "summary": "Price your usage exactly against the live table",
+        "tags": [
+          "Cost"
+        ],
+        "parameters": [
+          {
+            "name": "share",
+            "in": "query",
+            "required": false,
+            "description": "true publishes the result at a public /r/{id} link (delete it with DELETE /v1/reports/{id}).",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "description": "Title for the shared report (share=true).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_days",
+            "in": "query",
+            "required": false,
+            "description": "Days the usage covers (otherwise taken from row dates, or one month).",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Usage rows as JSON (any supported shape) or CSV with columns model, input_tokens, output_tokens, cached_input_tokens, date.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageRequest"
+              }
+            },
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bill",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bill"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "413": {
+            "description": "More usage rows than the plan accepts per request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/optimize": {
+      "post": {
+        "operationId": "optimizeCost",
+        "summary": "Cheapest model mix for your usage under your constraints",
+        "tags": [
+          "Cost"
+        ],
+        "description": "Send constraints in the JSON body next to usage (constraints object).",
+        "parameters": [
+          {
+            "name": "share",
+            "in": "query",
+            "required": false,
+            "description": "true publishes the result at a public /r/{id} link (delete it with DELETE /v1/reports/{id}).",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "description": "Title for the shared report (share=true).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_days",
+            "in": "query",
+            "required": false,
+            "description": "Days the usage covers (otherwise taken from row dates, or one month).",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Usage rows as JSON (any supported shape) or CSV with columns model, input_tokens, output_tokens, cached_input_tokens, date.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageRequest"
+              }
+            },
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Optimization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Optimization"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "413": {
+            "description": "More usage rows than the plan accepts per request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/reports/{id}": {
+      "delete": {
+        "operationId": "deleteReport",
+        "summary": "Delete a shared report",
+        "tags": [
+          "Cost"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Report id from share.id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/alerts": {
+      "get": {
+        "operationId": "listAlertRules",
+        "summary": "Your price-change alert rules",
+        "tags": [
+          "Alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertRuleList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createAlertRule",
+        "summary": "Create an alert rule (optionally with a signed webhook)",
+        "tags": [
+          "Alerts"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertRuleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertRuleCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "403": {
+            "description": "Plan limit on rules or webhooks reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/alerts/events": {
+      "get": {
+        "operationId": "listAlertEvents",
+        "summary": "Change events matching your alert rules",
+        "tags": [
+          "Alerts"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Return events with seq greater than this.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "rule",
+            "in": "query",
+            "required": false,
+            "description": "Only this rule id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/alerts/{id}": {
+      "delete": {
+        "operationId": "deleteAlertRule",
+        "summary": "Delete an alert rule",
+        "tags": [
+          "Alerts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Rule id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/alerts/{id}/test": {
+      "post": {
+        "operationId": "testAlertRule",
+        "summary": "Send a signed test delivery to the rule's webhook",
+        "tags": [
+          "Alerts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Rule id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delivery result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertTestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/v1/export/{format}": {
+      "get": {
+        "operationId": "exportPrices",
+        "summary": "Live table in LiteLLM or OpenLIT pricing format",
+        "tags": [
+          "Export"
+        ],
+        "description": "For tools that read a pricing URL and cannot send headers, the key may be passed as ?key=.",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "path",
+            "required": true,
+            "description": "Output format.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "litellm.json",
+                "openlit.json",
+                "litellm",
+                "openlit"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pricing document. LiteLLM: model_cost map; OpenLIT: pricing_json.",
+            "headers": {
+              "X-LLM-Prices-As-Of": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Time of the table."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OpenlitPricing"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LitellmCostMap"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/PaymentRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/NotReady"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          },
+          {
+            "apiKeyQuery": []
+          }
+        ]
+      }
+    },
+    "/export/{format}": {
+      "get": {
+        "operationId": "exportPublicPrices",
+        "summary": "Public table in LiteLLM or OpenLIT pricing format (free, refreshed less often)",
+        "tags": [
+          "Export"
+        ],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "path",
+            "required": true,
+            "description": "Output format.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "litellm.json",
+                "openlit.json",
+                "litellm",
+                "openlit"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pricing document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OpenlitPricing"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LitellmCostMap"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": []
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Authorization: Bearer lpp_live_<40 chars>"
+      },
+      "apiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      },
+      "apiKeyQuery": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "key",
+        "description": "Only on /v1/export/{format}."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "What went wrong, in one sentence."
+          },
+          "upgrade": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to buy or renew a plan (auth errors only)."
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Available routes (unknown-route 404 only)."
+          }
+        }
+      },
+      "Status": {
+        "type": "object",
+        "required": [
+          "service",
+          "docs",
+          "change_cursor"
+        ],
+        "properties": {
+          "service": {
+            "type": "string"
+          },
+          "docs": {
+            "type": "string",
+            "format": "uri"
+          },
+          "tracking_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When change tracking began."
+          },
+          "change_cursor": {
+            "type": "integer",
+            "description": "Sequence number of the newest change event."
+          },
+          "last_refresh": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "models": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Rows in the current table."
+          }
+        }
+      },
+      "Limits": {
+        "type": "object",
+        "required": [
+          "alert_rules",
+          "webhooks",
+          "usage_rows"
+        ],
+        "properties": {
+          "alert_rules": {
+            "type": "integer"
+          },
+          "webhooks": {
+            "type": "integer"
+          },
+          "usage_rows": {
+            "type": "integer",
+            "description": "Usage rows accepted per /v1/bill or /v1/optimize request."
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "required": [
+          "plan",
+          "status",
+          "limits"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "pro",
+              "team"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "Subscription status (active, trialing, past_due, canceled, ...)."
+          },
+          "current_period_end": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Unix seconds."
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          },
+          "billing_portal": {
+            "type": "string"
+          }
+        }
+      },
+      "CacheWrite": {
+        "description": "USD per 1M tokens; a number, or an object keyed by cache TTL (e.g. 5m, 1h).",
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "PriceRow": {
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "input",
+          "output"
+        ],
+        "additionalProperties": true,
+        "description": "One model at one provider. Prices are USD per 1M tokens.",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "description": "listed, or a retirement state."
+          },
+          "unit": {
+            "type": "string"
+          },
+          "input": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "output": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cache_write": {
+            "$ref": "#/components/schemas/CacheWrite"
+          },
+          "cache_read": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "batch_input": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "batch_output": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "long_context": {
+            "description": "Long-context price tier, when the provider has one."
+          },
+          "other_tiers": {
+            "description": "Other named price tiers (e.g. fast), when the provider has them."
+          },
+          "inference_geo": {
+            "description": "Regional inference price multipliers or prices, when published."
+          },
+          "checked": {
+            "type": "string",
+            "description": "Date the price was last verified."
+          }
+        }
+      },
+      "Capabilities": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "context_length": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "input_modalities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supported_parameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PriceList": {
+        "type": "object",
+        "required": [
+          "prices_as_of",
+          "unit",
+          "count",
+          "models"
+        ],
+        "properties": {
+          "prices_as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unit": {
+            "type": "string",
+            "const": "USD per 1M tokens"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceRow"
+            }
+          }
+        }
+      },
+      "PriceDetail": {
+        "type": "object",
+        "required": [
+          "prices_as_of",
+          "model"
+        ],
+        "properties": {
+          "prices_as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "model": {
+            "$ref": "#/components/schemas/PriceRow"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/Capabilities"
+          }
+        }
+      },
+      "HistoryPoint": {
+        "type": "object",
+        "required": [
+          "at",
+          "input",
+          "output"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "input": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "output": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cache_read": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cache_write": {
+            "$ref": "#/components/schemas/CacheWrite"
+          },
+          "batch_input": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "batch_output": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "PriceHistory": {
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "points"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "current": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PriceRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            }
+          }
+        }
+      },
+      "ChangeEvent": {
+        "type": "object",
+        "required": [
+          "seq",
+          "at",
+          "provider",
+          "model",
+          "kind"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed"
+            ]
+          },
+          "field": {
+            "type": "string",
+            "description": "Changed field (kind=changed)."
+          },
+          "old": {
+            "description": "Previous value."
+          },
+          "new": {
+            "description": "New value."
+          },
+          "change_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Percent change for numeric fields."
+          }
+        }
+      },
+      "ChangePage": {
+        "type": "object",
+        "required": [
+          "cursor",
+          "next_cursor",
+          "head",
+          "has_more",
+          "events"
+        ],
+        "properties": {
+          "cursor": {
+            "type": "integer"
+          },
+          "next_cursor": {
+            "type": "integer",
+            "description": "Pass as cursor on the next call."
+          },
+          "head": {
+            "type": "integer",
+            "description": "Newest sequence number."
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeEvent"
+            }
+          }
+        }
+      },
+      "UsageRow": {
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "additionalProperties": true,
+        "description": "One usage row. input_tokens includes cached tokens (OpenAI style); send uncached_input_tokens instead for Anthropic-style counts. Common alias field names (prompt_tokens, completion_tokens, cache_read_input_tokens, cache_creation_input_tokens, ...) are accepted.",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "description": "Restrict the match to one provider."
+          },
+          "date": {
+            "type": "string",
+            "description": "YYYY-MM-DD or a timestamp; sets the billing period."
+          },
+          "input_tokens": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "uncached_input_tokens": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "cached_input_tokens": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "cache_write_tokens": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "cache_write_1h_tokens": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "output_tokens": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "requests": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "batch": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          }
+        }
+      },
+      "Constraints": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only recommend these providers."
+          },
+          "exclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "provider, model or provider/model to exclude."
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Substitute models allowed for every workload."
+          },
+          "substitutes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Per-route substitutes, keyed by provider/model or model."
+          },
+          "min_context": {
+            "type": "integer"
+          },
+          "require": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "tools",
+                "vision",
+                "reasoning",
+                "structured_outputs",
+                "audio"
+              ]
+            }
+          },
+          "max_shift": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of each workload allowed to move off its current model (default 1)."
+          },
+          "batch_share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of traffic that can use the batch API (default 0)."
+          },
+          "cache_hit_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Target prompt-cache share of input tokens."
+          },
+          "cache_reads_per_write": {
+            "type": "number",
+            "description": "Cache reads per cache write (default 10)."
+          },
+          "include_retired": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UsageRequest": {
+        "description": "Usage in any supported shape: an object with usage rows, an array of rows, {csv: \"...\"}, or an OpenAI organization usage / Anthropic usage report export ({data: [{start_time|starting_at, results: [...]}]}).",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "usage"
+            ],
+            "properties": {
+              "usage": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/UsageRow"
+                }
+              },
+              "period_days": {
+                "type": "number"
+              },
+              "constraints": {
+                "$ref": "#/components/schemas/Constraints"
+              }
+            }
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageRow"
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "csv"
+            ],
+            "properties": {
+              "csv": {
+                "type": "string"
+              },
+              "period_days": {
+                "type": "number"
+              },
+              "constraints": {
+                "$ref": "#/components/schemas/Constraints"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "period_days": {
+                "type": "number"
+              },
+              "constraints": {
+                "$ref": "#/components/schemas/Constraints"
+              }
+            }
+          }
+        ]
+      },
+      "Period": {
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "properties": {
+          "first_day": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_day": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "days": {
+            "type": "number"
+          }
+        }
+      },
+      "Unpriced": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "model",
+            "tokens"
+          ],
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "tokens": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "ShareLink": {
+        "type": "object",
+        "required": [
+          "id",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "image": {
+            "type": "string",
+            "format": "uri"
+          },
+          "delete": {
+            "type": "string"
+          }
+        }
+      },
+      "Bill": {
+        "type": "object",
+        "required": [
+          "prices_as_of",
+          "period",
+          "total_usd",
+          "monthly_usd",
+          "by_model",
+          "unpriced_models"
+        ],
+        "properties": {
+          "prices_as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "total_usd": {
+            "type": "number"
+          },
+          "monthly_usd": {
+            "type": "number"
+          },
+          "by_model": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "route",
+                "batch",
+                "tokens",
+                "cost_usd",
+                "monthly_usd",
+                "share_pct"
+              ],
+              "properties": {
+                "route": {
+                  "type": "string",
+                  "description": "provider/model"
+                },
+                "batch": {
+                  "type": "boolean"
+                },
+                "tokens": {
+                  "type": "object",
+                  "properties": {
+                    "uncached_input": {
+                      "type": "number"
+                    },
+                    "cache_read": {
+                      "type": "number"
+                    },
+                    "cache_write_5m": {
+                      "type": "number"
+                    },
+                    "cache_write_1h": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "requests": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "rates_per_1m": {
+                  "type": "object",
+                  "properties": {
+                    "input": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "output": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "cache_read": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "cache_write": {
+                      "$ref": "#/components/schemas/CacheWrite"
+                    },
+                    "batch_input": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "batch_output": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "cost_usd": {
+                  "type": "number"
+                },
+                "monthly_usd": {
+                  "type": "number"
+                },
+                "share_pct": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "unpriced_models": {
+            "$ref": "#/components/schemas/Unpriced"
+          },
+          "share": {
+            "$ref": "#/components/schemas/ShareLink"
+          }
+        }
+      },
+      "Option": {
+        "type": "object",
+        "required": [
+          "route",
+          "kind",
+          "levers",
+          "monthly_usd"
+        ],
+        "properties": {
+          "route": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "current route | same model, other provider | substitute you allowed"
+          },
+          "levers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "monthly_usd": {
+            "type": "number"
+          }
+        }
+      },
+      "Optimization": {
+        "type": "object",
+        "required": [
+          "prices_as_of",
+          "period",
+          "current_monthly_usd",
+          "optimized_monthly_usd",
+          "saved_monthly_usd",
+          "saved_yearly_usd",
+          "saved_pct",
+          "workloads",
+          "unpriced_models"
+        ],
+        "properties": {
+          "prices_as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "current_monthly_usd": {
+            "type": "number"
+          },
+          "optimized_monthly_usd": {
+            "type": "number"
+          },
+          "saved_monthly_usd": {
+            "type": "number"
+          },
+          "saved_yearly_usd": {
+            "type": "number"
+          },
+          "saved_pct": {
+            "type": "number"
+          },
+          "constraints": {
+            "$ref": "#/components/schemas/Constraints"
+          },
+          "workloads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "route",
+                "batch",
+                "monthly_usd",
+                "recommended",
+                "alternatives"
+              ],
+              "properties": {
+                "route": {
+                  "type": "string"
+                },
+                "batch": {
+                  "type": "boolean"
+                },
+                "monthly_usd": {
+                  "type": "number"
+                },
+                "recommended": {
+                  "type": "object",
+                  "required": [
+                    "route",
+                    "kind",
+                    "levers",
+                    "moved_share",
+                    "monthly_usd",
+                    "saved_monthly_usd"
+                  ],
+                  "properties": {
+                    "route": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "levers": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "moved_share": {
+                      "type": "number"
+                    },
+                    "monthly_usd": {
+                      "type": "number"
+                    },
+                    "saved_monthly_usd": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "alternatives": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Option"
+                  }
+                }
+              }
+            }
+          },
+          "unpriced_models": {
+            "$ref": "#/components/schemas/Unpriced"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "share": {
+            "$ref": "#/components/schemas/ShareLink"
+          }
+        }
+      },
+      "Deleted": {
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "properties": {
+          "deleted": {
+            "type": "string"
+          }
+        }
+      },
+      "AlertRuleInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "description": "Model ids or provider/model; a trailing * matches a prefix."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only changes to these fields (input, output, cache_read, cache_write, batch_input, batch_output, long_context, other_tiers, status)."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "added",
+                "removed",
+                "changed"
+              ]
+            }
+          },
+          "min_abs_pct": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Only numeric changes at least this large (absolute percent)."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public https webhook URL. Deliveries are signed: LLM-Prices-Signature: t=<unix>,v1=hex(HMAC-SHA256(secret, `${t}.${body}`))."
+          }
+        }
+      },
+      "AlertRule": {
+        "type": "object",
+        "required": [
+          "id",
+          "created"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "min_abs_pct": {
+            "type": "number"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_delivery": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "status": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "events": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "AlertRuleList": {
+        "type": "object",
+        "required": [
+          "rules",
+          "limits"
+        ],
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertRule"
+            }
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          }
+        }
+      },
+      "AlertRuleCreated": {
+        "type": "object",
+        "required": [
+          "rule"
+        ],
+        "properties": {
+          "rule": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertRule"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "secret": {
+                    "type": "string",
+                    "description": "Webhook signing secret; returned once, only for rules with a url."
+                  }
+                }
+              }
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "AlertTestResult": {
+        "type": "object",
+        "required": [
+          "delivered",
+          "status"
+        ],
+        "properties": {
+          "delivered": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "HTTP status from your endpoint, or the network error."
+          }
+        }
+      },
+      "BillingPortal": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "LitellmCostMap": {
+        "type": "object",
+        "description": "LiteLLM model_cost map (USD per token), keyed by model id; usable as LITELLM_MODEL_COST_MAP_URL.",
+        "additionalProperties": {
+          "type": "object"
+        }
+      },
+      "OpenlitPricing": {
+        "type": "object",
+        "required": [
+          "chat",
+          "embeddings"
+        ],
+        "description": "OpenLIT pricing_json (USD per 1K tokens).",
+        "properties": {
+          "chat": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "promptPrice",
+                "completionPrice"
+              ],
+              "properties": {
+                "promptPrice": {
+                  "type": "number"
+                },
+                "completionPrice": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "embeddings": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "images": {
+            "type": "object"
+          },
+          "audio": {
+            "type": "object"
+          },
+          "videos": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid input.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing, malformed or unknown API key.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "PaymentRequired": {
+        "description": "The key's subscription is not active.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Not found.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotReady": {
+        "description": "Price table not loaded yet; retry shortly.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Server or upstream error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}
