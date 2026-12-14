@@ -294,6 +294,7 @@ ScreenResult = TypedDict("ScreenResult", {
     "premium_rows": Any,
     "premium_release": Optional[str],
     "matching": Any,
+    "lists_pulled": str,
 }, total=False)
 
 Signature = TypedDict("Signature", {
@@ -408,7 +409,7 @@ class Feed:
         
         Was the entity on any of these lists (or a derived owned/controlled record) on that date. One
         Ed25519-signed evidence record per hit. Recorded history starts 2026-11-15. Feed plans; not screening
-        keys.
+        keys. One of name or record_id is required.
 
         ``GET /v1/as-of``
         """

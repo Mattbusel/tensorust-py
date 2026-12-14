@@ -208,7 +208,7 @@ GeoPoint = TypedDict("GeoPoint", {
 
 Health = TypedDict("Health", {
     "ok": bool,
-    "service": str,
+    "version": str,
 }, total=False)
 
 Incident = TypedDict("Incident", {

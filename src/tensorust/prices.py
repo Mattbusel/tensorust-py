@@ -224,6 +224,8 @@ PriceRow = TypedDict("PriceRow", {
     "other_tiers": Any,
     "inference_geo": Any,
     "checked": str,
+    "note": Optional[str],
+    "scheduled": Optional[Dict[str, Any]],
 }, total=False)
 
 ShareLink = TypedDict("ShareLink", {
@@ -393,7 +395,26 @@ class Prices:
 
     def export_public_prices(self, format: str) -> Any:
         """Public table in LiteLLM or OpenLIT pricing format (free, refreshed less often)
+        
+        Entries carry prices and the date each was checked.
 
         ``GET /export/{format}``
         """
         return self._api.request("GET", f"/export/{_q(format)}", query={}, kind="json")  # type: ignore[no-any-return]
+
+    def price_badge(self, provider: str, model: str, *, label: Optional[str] = None) -> str:
+        """Embeddable price badge (SVG, public)
+        
+        Shields-style badge with the model's current input and output price per 1M tokens, linking to its price
+        page. Optional label overrides the left text.
+
+        ``GET /badge/{provider}/{model}.svg``
+        """
+        return self._api.request("GET", f"/badge/{_q(provider)}/{_q(model)}.svg", query={"label": label}, kind="text")  # type: ignore[no-any-return]
+
+    def price_embed(self, provider: str, model: str) -> str:
+        """Embeddable price card (HTML for an iframe, public)
+
+        ``GET /embed/{provider}/{model}``
+        """
+        return self._api.request("GET", f"/embed/{_q(provider)}/{_q(model)}", query={}, kind="text")  # type: ignore[no-any-return]

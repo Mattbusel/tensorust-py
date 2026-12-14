@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-12-14
+
+- Regenerated from the live specs: `Prices.price_badge` and `Prices.price_embed` (embeddable price badge and card),
+  `PriceRow` `note` and `scheduled`, `UAS.get_health` returns `ok` and `version`, feed `as_of` needs `name` or
+  `record_id`, `ScreenResult.lists_pulled`.
+
 ## 0.2.0 - 2026-12-14
 
 - Typed clients for every Tensorust paid API, generated from each service's OpenAPI 3.1 spec
