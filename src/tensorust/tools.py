@@ -41,10 +41,10 @@ class Toolbox:
 
     def client(self, product: str) -> Any:
         if product not in self._clients:
-            from . import budget, feed, prices, sbom, scout, uas
+            from . import budget, feed, prices, router, sbom, scout, uas
 
             cls = {"feed": feed.Feed, "prices": prices.Prices, "uas": uas.UAS, "sbom": sbom.SBOM,
-                   "budget": budget.Budget, "scout": scout.Scout}[product]
+                   "budget": budget.Budget, "scout": scout.Scout, "router": router.Router}[product]
             self._clients[product] = cls()
         return self._clients[product]
 
@@ -166,6 +166,31 @@ TOOLS: List[ToolDef] = [
         "scout",
         lambda tb, a: tb.client("scout").scout_before(a["command"], repo=a.get("repo")),
     ),
+    ToolDef(
+        "tensorust_route_model",
+        "Pick the cheapest LLM predicted to answer this prompt as well as the baseline model. Returns the chosen "
+        "model id, its ids on OpenRouter, Vercel AI Gateway, LiteLLM, Bedrock and Cloudflare, the estimated "
+        "saving and every candidate's predicted quality and cost. Works without a key as a rate-limited demo.",
+        _obj({"prompt": {**_S, "description": "The prompt to route"},
+              "models": {"type": "array", "items": _S,
+                         "description": "Candidate model ids, e.g. openai/gpt-4o-mini; optional"},
+              "baseline": {**_S, "description": "The model you would otherwise call, default openai/gpt-4o"}},
+             ["prompt"]),
+        "router",
+        lambda tb, a: tb.client("router").route(a["prompt"], a.get("models"),
+                                                baseline=a.get("baseline") or "openai/gpt-4o"),
+    ),
+    ToolDef(
+        "tensorust_check_grounding",
+        "Check whether an answer states numbers or names that its source text does not contain. Returns a "
+        "hallucination probability, a flag and the unsupported numbers and names. Works without a key as a "
+        "rate-limited demo.",
+        _obj({"source": {**_S, "description": "The documents, RAG context or tool output the answer should rest on"},
+              "answer": {**_S, "description": "The answer to check"},
+              "question": {**_S, "description": "The question asked, optional"}}, ["source", "answer"]),
+        "router",
+        lambda tb, a: tb.client("router").check_grounding(a["source"], a["answer"], a.get("question")),
+    ),
 ]
 
 _BY_NAME = {t.name: t for t in TOOLS}
@@ -177,6 +202,7 @@ _GET_KEY = {
     "sbom": "https://sbom.tensorust.com/api/checkout?product=sbom&plan=pro&channel=agents",
     "budget": "https://budget.tensorust.com/api/checkout?product=budget&plan=pro&channel=agents",
     "scout": "https://scout.tensorust.com/api/checkout?product=scout&plan=pro&channel=agents",
+    "router": "https://router.tensorust.com/api/checkout?plan=pro&channel=agents",
 }
 
 

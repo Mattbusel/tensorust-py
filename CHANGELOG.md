@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 - 2026-12-14
+
+- Agent tools `tensorust_route_model` and `tensorust_check_grounding` (Spend Router), available through
+  `openai_tools`, `anthropic_tools` and the LangChain, LlamaIndex and CrewAI integrations.
+
 ## 0.2.1 - 2026-12-14
 
 - Regenerated from the live specs: `Prices.price_badge` and `Prices.price_embed` (embeddable price badge and card),
