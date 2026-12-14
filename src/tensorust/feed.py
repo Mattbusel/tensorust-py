@@ -369,7 +369,11 @@ class Feed:
         Screens a business against DoD 1260H, Section 889, the FCC Covered List, UFLPA, BIOSECURE and OFAC as
         of a date, with owned or controlled affiliates (OFAC 50 Percent Rule, BIS Affiliates Rule), US entities
         under listed parties with identifiers, and a hit/review/clear decision. With a key: included in every
-        plan. Without a key: x402 per-call payment, or preview=1 for a free sandbox answer.
+        plan. Without a key: x402 per-call payment, or preview=1 for a free sandbox answer. Keys with the
+        global plans (and x402 payments on /v1/screen) are screened against the OFAC SDN and non-SDN, UN, EU,
+        UK, Canada and Australia sanctions lists too, with the OFAC, EU and UK ownership rules (fields
+        global_entries per hit, ownership eu-50 and uk-50). Persons: pass dob and type=person to sharpen
+        matches.
 
         ``GET /v1/screen``
         """
@@ -387,7 +391,10 @@ class Feed:
         
         Every row: decision hit/review/clear, scored hits with reasons, and OFAC 50% / BIS Affiliates Rule
         exposure through known ownership chains with the path. Rows per call: 500 on screening and trial keys,
-        2,000 on the feed plans.
+        2,000 on the feed plans. Keys with the global plans (and x402 payments on /v1/screen) are screened
+        against the OFAC SDN and non-SDN, UN, EU, UK, Canada and Australia sanctions lists too, with the OFAC,
+        EU and UK ownership rules (fields global_entries per hit, ownership eu-50 and uk-50). Persons: pass dob
+        and type=person to sharpen matches.
 
         ``POST /v1/screen/batch``
         """
@@ -545,3 +552,48 @@ class Feed:
         ``GET /verify/{token}``
         """
         return self._api.request("GET", f"/verify/{_q(token)}", query={"format": format_}, kind="auto")  # type: ignore[no-any-return]
+
+    def kyb_check(self, body: Mapping[str, Any]) -> Dict[str, Any]:
+        """KYB check: a company, its owners and officers in one call
+        
+        Screens the company and every owner and officer against the OFAC SDN and non-SDN, UN Security Council,
+        EU, UK, Canada and Australia sanctions lists and the US restricted lists, and applies the OFAC 50
+        Percent Rule (aggregated) and the EU and UK ownership-and-control tests (one owner at a time, more than
+        50 percent, or control) to the ownership we hold and to the shares you declare. Decision
+        hit/review/clear with reasons. Up to 50 owners and officers. Global plan keys count 1 + owners +
+        officers names; without a key, $2.00 per check in USDC over x402 (402 with PAYMENT-REQUIRED, retry with
+        PAYMENT-SIGNATURE).
+
+        ``POST /v1/kyb``
+        """
+        return self._api.request("POST", "/v1/kyb", query={}, body=body, kind="json")  # type: ignore[no-any-return]
+
+    def global_changes(self, *, since: Optional[str] = None, after_id: Optional[int] = None, list_: Optional[str] = None, kind: Optional[str] = None, limit: Optional[int] = None, baseline: Optional[str] = None) -> Dict[str, Any]:
+        """Global change log
+        
+        Every addition, removal and amendment on the global sanctions lists since recording began (December 14,
+        2026), with the entry as it stood. Global Pro, feed SLA, platform and enterprise keys.
+
+        ``GET /v1/global/changes``
+        """
+        return self._api.request("GET", "/v1/global/changes", query={"since": since, "after_id": after_id, "list": list_, "kind": kind, "limit": limit, "baseline": baseline}, kind="json")  # type: ignore[no-any-return]
+
+    def global_as_of(self, date: str, *, name: Optional[str] = None, record_key: Optional[str] = None, threshold: Optional[float] = None) -> Dict[str, Any]:
+        """Was it on a global sanctions list on date D
+        
+        Point-in-time answer from the recorded global change log, one sealed evidence record per matched list
+        entry (SHA-256 over canonical JSON, Ed25519 signature; key at /v1/evidence-key). Global Pro, feed SLA,
+        platform and enterprise keys.
+
+        ``GET /v1/global/as-of``
+        """
+        return self._api.request("GET", "/v1/global/as-of", query={"name": name, "record_key": record_key, "date": date, "threshold": threshold}, kind="json")  # type: ignore[no-any-return]
+
+    def global_lists(self) -> Dict[str, Any]:
+        """Global lists covered
+        
+        Public: the global sanctions lists covered, entries per list and when each was last refreshed.
+
+        ``GET /v1/global/lists``
+        """
+        return self._api.request("GET", "/v1/global/lists", query={}, kind="json")  # type: ignore[no-any-return]

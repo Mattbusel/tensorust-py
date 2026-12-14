@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 - 2026-12-14
+
+- `tensorust.feed.Feed`: global sanctions screening. `kyb_check` (POST /v1/kyb) screens a company, its owners and
+  its officers against the OFAC SDN and non-SDN, UN Security Council, EU, UK, Canada and Australia sanctions lists
+  and the US restricted lists, with the OFAC 50 Percent Rule and the EU and UK ownership-and-control tests over
+  known and declared ownership. `global_lists`, `global_changes` and `global_as_of` (Global Pro) cover the global
+  change log and point-in-time answers. `screen` and `screen_batch` include the global lists for global plan keys.
+- Agent tool `tensorust_kyb_check`.
+
 ## 0.4.0 - 2026-12-14
 
 - `tensorust.Spend`: client for AI Spend (https://spend.tensorust.com). `audit` / `audit_file` run the free audit

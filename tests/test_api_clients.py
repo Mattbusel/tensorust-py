@@ -177,3 +177,21 @@ def test_live_tools_end_to_end():
         pytest.skip("no prices key")
     r = tools.call_tool("tensorust_llm_price", {"provider": "openai", "model": "gpt-4o"})
     assert "error" not in r
+
+
+def test_feed_kyb_and_global_routes(clean_env):
+    t = Recorder(payload={"decision": "review", "declared_ownership": {"ofac-50": {"verdict": "none"}}})
+    f = Feed("urp_test", transport=t)
+    out = f.kyb_check({"company": {"name": "Acme Trading Ltd", "country": "GB"},
+                       "owners": [{"name": "Jane Doe", "type": "person", "pct": 60}]})
+    assert out["decision"] == "review"
+    c = t.calls[-1]
+    assert c["method"] == "POST" and c["url"] == "https://feed.tensorust.com/v1/kyb"
+    assert json.loads(c["body"])["owners"][0]["pct"] == 60
+    f.global_changes(since="2026-12-14", list_="eu_fsf")
+    url = t.calls[-1]["url"]
+    assert url.startswith("https://feed.tensorust.com/v1/global/changes?") and "list=eu_fsf" in url
+    f.global_as_of("2026-12-20", name="Sovcomflot")
+    assert "/v1/global/as-of?" in t.calls[-1]["url"] and "date=2026-12-20" in t.calls[-1]["url"]
+    f.global_lists()
+    assert t.calls[-1]["url"] == "https://feed.tensorust.com/v1/global/lists"

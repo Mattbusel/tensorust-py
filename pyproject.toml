@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tensorust"
-version = "0.4.0"
+version = "0.5.0"
 description = "Official Python SDK and CLI for Tensorust APIs: AI Spend (free AI/LLM bill audit: tensorust spend-audit), US restricted-party screening, llm-prices Pro, UAS Remote ID/MISB, SBOM attestation, LLM budgets, Scout; agent tools for OpenAI, Anthropic, LangChain, LlamaIndex and CrewAI."
 readme = "README.md"
 requires-python = ">=3.9"

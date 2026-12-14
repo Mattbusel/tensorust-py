@@ -104,6 +104,27 @@ TOOLS: List[ToolDef] = [
         lambda tb, a: tb.client("feed").as_of(name=a["name"], date=a["date"]),
     ),
     ToolDef(
+        "tensorust_kyb_check",
+        "KYB check in one call: a company, its owners and its officers against the OFAC SDN and non-SDN, UN "
+        "Security Council, EU, UK, Canada and Australia sanctions lists and the US restricted lists, with known and "
+        "declared ownership tested under the OFAC 50 Percent Rule and the EU and UK ownership-and-control rules. "
+        "Decision hit/review/clear with reasons. Needs a global plan key (TENSORUST_FEED_API_KEY).",
+        _obj({"company": {**_S, "description": "Company legal name"},
+              "country": {**_S, "description": "Company ISO 3166-1 alpha-2 country, optional"},
+              "owners": {"type": "array", "maxItems": 50, "description": "Owners with their share",
+                         "items": {"type": "object", "required": ["name"],
+                                   "properties": {"name": _S, "type": {"type": "string", "enum": ["person", "company"]},
+                                                  "pct": {"type": "number"}, "country": _S, "dob": _S}}},
+              "officers": {"type": "array", "maxItems": 50, "description": "Directors and officers",
+                           "items": {"type": "object", "required": ["name"],
+                                     "properties": {"name": _S, "role": _S, "country": _S, "dob": _S}}}},
+             ["company"]),
+        "feed",
+        lambda tb, a: tb.client("feed").kyb_check({
+            "company": {"name": a["company"], **({"country": a["country"]} if a.get("country") else {})},
+            "owners": a.get("owners") or [], "officers": a.get("officers") or []}),
+    ),
+    ToolDef(
         "tensorust_llm_price",
         "Current API price of one LLM (per 1M input, output, cached and batch tokens) and its capabilities, "
         "from the hourly-refreshed llm-prices table.",
