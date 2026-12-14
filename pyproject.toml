@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tensorust"
-version = "0.5.0"
+version = "0.6.0"
 description = "Official Python SDK and CLI for Tensorust APIs: AI Spend (free AI/LLM bill audit: tensorust spend-audit), US restricted-party screening, llm-prices Pro, UAS Remote ID/MISB, SBOM attestation, LLM budgets, Scout; agent tools for OpenAI, Anthropic, LangChain, LlamaIndex and CrewAI."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Matthew Busel" }]
-keywords = ["sdk", "openapi", "restricted-party-screening", "export-controls", "llm-pricing", "remote-id", "drone", "sbom", "agent-tools", "langchain", "llamaindex", "crewai", "llm", "router", "model-routing", "hallucination", "guardrails", "rag", "kyb", "sanctions", "ofac", "compliance", "screening", "airflow", "airflow-provider", "dagster", "ai-spend", "llm-cost", "finops", "openai-usage", "cli"]
+keywords = ["sdk", "openapi", "restricted-party-screening", "export-controls", "llm-pricing", "remote-id", "drone", "sbom", "agent-tools", "langchain", "llamaindex", "crewai", "llm", "router", "model-routing", "hallucination", "guardrails", "rag", "kyb", "sanctions", "ofac", "compliance", "screening", "airflow", "airflow-provider", "dagster", "ai-spend", "llm-cost", "finops", "openai-usage", "cli", "opentelemetry", "otel", "genai", "span-processor"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -32,6 +32,7 @@ llamaindex = ["llama-index-core>=0.12", "pydantic>=2"]
 crewai = ["crewai>=0.100", "pydantic>=2"]
 airflow = ["apache-airflow>=2.9"]
 dagster = ["dagster>=1.8"]
+otel = ["llm-prices>=1.11", "opentelemetry-sdk>=1.24"]
 
 [project.scripts]
 tensorust = "tensorust.cli:main"
@@ -47,6 +48,7 @@ Router = "https://router.tensorust.com/v1/benchmark"
 KYB = "https://shop.tensorust.com/providers"
 "Restricted parties API" = "https://feed.tensorust.com/openapi.json"
 "llm-prices Pro API" = "https://prices.tensorust.com/openapi.json"
+"OpenTelemetry cost processor" = "https://github.com/Mattbusel/tensorust-py/blob/main/docs/otel.md"
 "UAS Pro API" = "https://uas.tensorust.com/openapi.json"
 "Tensorust Pro API" = "https://sbom.tensorust.com/openapi.json"
 
@@ -70,9 +72,12 @@ ignore = ["UP006", "UP007", "UP035", "UP045"]
 [tool.ruff.lint.per-file-ignores]
 # Generated from the OpenAPI specs: functional TypedDicts (keys that are not identifiers) with forward references.
 "src/tensorust/{feed,prices,uas,sbom,budget,fin,scout}.py" = ["UP013", "UP037", "E501"]
+# Shared with the genaicost Collector processor's Python twin; kept line for line.
+"src/tensorust/otel/*.py" = ["E501", "B023"]
+"tests/test_otel.py" = ["E501"]
 
 [tool.mypy]
 
 [[tool.mypy.overrides]]
-module = ["langchain_core.*", "llama_index.*", "crewai.*", "pydantic.*", "airflow.*", "dagster.*"]
+module = ["langchain_core.*", "llama_index.*", "crewai.*", "pydantic.*", "airflow.*", "dagster.*", "opentelemetry.*", "llm_prices.*"]
 ignore_missing_imports = true

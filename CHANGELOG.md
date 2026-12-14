@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 - 2026-12-14
+
+- `tensorust.otel` (`pip install "tensorust[otel]"`): an OpenTelemetry `CostSpanProcessor` (and `CostSpanExporter`
+  wrapper) that writes `gen_ai.usage.cost.amount`, `.currency`, `.source`, `.pricing.id` and `.pricing.version` on
+  GenAI spans from OpenLLMetry, OpenInference, Logfire and the GenAI semantic conventions, priced from token counts
+  with the free llm-prices table, plus the `gen_ai.client.operation.cost` histogram. `ProPriceSource` prices from
+  the [llm-prices Pro](https://prices.tensorust.com/?channel=otel-python) live table instead (refreshed hourly).
+  See [docs/otel.md](docs/otel.md).
+
 ## 0.5.0 - 2026-12-14
 
 - `tensorust.feed.Feed`: global sanctions screening. `kyb_check` (POST /v1/kyb) screens a company, its owners and

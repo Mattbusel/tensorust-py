@@ -35,6 +35,16 @@ jobs:
       - run: python -m pip install ruff==0.17.5 mypy
       - run: ruff check .
       - run: mypy src/tensorust
+  otel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e ".[otel]" pytest
+      - run: python -m pytest -q tests/test_otel.py
+      - run: python -c "import doctest, tensorust.otel as m; r = doctest.testmod(m); assert r.attempted and not r.failed, r"
   integrations:
     runs-on: ubuntu-latest
     steps:
